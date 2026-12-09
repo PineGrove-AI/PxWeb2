@@ -2,25 +2,17 @@ import { Plugin, defineConfig } from 'vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import path from 'path';
+import type { Plugin as PostcssPlugin } from 'postcss';
 import { virtualModulePlugin } from './vite-plugin-virtual-module.ts';
 import pkg from '../../package.json' with { type: 'json' };
 
 const buildNumber =
   process.env.BUILD_NUMBER ?? process.env.GITHUB_RUN_NUMBER ?? 'local';
 
-// In dev, Vite adds component styles as <style> tags at the end of <head>,
-// after custom.css. Move custom.css back to the end so its overrides win, as
-// they do in a build where component styles are bundled before it.
-const keepCustomCssLastInDev =
-  '<script>new MutationObserver(() => {' +
-  "const link = document.getElementById('px-custom-css');" +
-  'if (link?.nextElementSibling) document.head.appendChild(link);' +
-  '}).observe(document.head, { childList: true });</script>';
-
 // Custom plugin to handle theme CSS injection
 const themeInjectorPlugin = (): Plugin => ({
   name: 'theme-injector',
-  transformIndexHtml(html, ctx) {
+  transformIndexHtml(html) {
     // Remove the theme CSS link from the original HTML
     html = html.replace(
       '<link rel="stylesheet" href="./theme/variables.css?v=__APP_VERSION__" />',
@@ -31,9 +23,7 @@ const themeInjectorPlugin = (): Plugin => ({
     html = html.replace(
       '</head>',
       '<link rel="stylesheet" href="./theme/variables.css?v=__APP_VERSION__" />' +
-        '<link rel="stylesheet" id="px-custom-css" href="./theme/custom.css?v=__APP_VERSION__" />' +
-        (ctx.server ? keepCustomCssLastInDev : '') +
-        '</head>',
+        '<link rel="stylesheet" href="./theme/custom.css?v=__APP_VERSION__" /></head>',
     );
     // Replace cache busting build date placeholder
     return html.replace(/__APP_VERSION__/g, `${pkg.version}+${buildNumber}`);
@@ -57,12 +47,26 @@ const generateScopedName = (local: string, filename: string) => {
   return `px-${name}-${local}`;
 };
 
+// Put all of the app's own CSS in the "pxweb" cascade layer. Unlayered styles
+// always win over layered ones, so theme/variables.css and theme/custom.css
+// (served as-is, outside the layer) override the app regardless of load order
+// or selector specificity, in dev as well as in a build.
+const pxwebCssLayer: PostcssPlugin = {
+  postcssPlugin: 'pxweb-css-layer',
+  OnceExit(root, { AtRule }) {
+    root.append(
+      new AtRule({ name: 'layer', params: 'pxweb' }).append(root.nodes),
+    );
+  },
+};
+
 export default defineConfig({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/pxweb2',
   base: './',
   css: {
     modules: { generateScopedName },
+    postcss: { plugins: [pxwebCssLayer] },
   },
   server: {
     port: 4200,

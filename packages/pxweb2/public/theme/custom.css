@@ -1,6 +1,8 @@
 /*
- * Deployment-specific style overrides, loaded after variables.css.
- * Empty by default. Target components with their px-<File>-<class> names,
- * e.g. .px-Link-link { font-weight: 700; }
+ * Deployment-specific style overrides. Empty by default.
+ * The app's own CSS is in the "pxweb" cascade layer, so rules here win over it
+ * regardless of selector specificity. Target components with their
+ * px-<File>-<class> names, e.g. .px-Link-link { font-weight: 700; }
+ * Take care not to remove focus outlines or reduce contrast.
  * Class names are best-effort stable, not a public API: re-check after upgrading.
  */
