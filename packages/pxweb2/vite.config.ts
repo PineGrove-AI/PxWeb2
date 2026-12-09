@@ -17,20 +17,42 @@ const themeInjectorPlugin = (): Plugin => ({
       '<link rel="stylesheet" href="./theme/variables.css?v=__APP_VERSION__" />',
       '',
     );
-    // Inject it at the end of head to ensure it loads last
+    // Inject it at the end of head to ensure it loads last,
+    // followed by the deployment's optional overrides in custom.css
     html = html.replace(
       '</head>',
-      '<link rel="stylesheet" href="./theme/variables.css?v=__APP_VERSION__" /></head>',
+      '<link rel="stylesheet" href="./theme/variables.css?v=__APP_VERSION__" />' +
+        '<link rel="stylesheet" href="./theme/custom.css?v=__APP_VERSION__" /></head>',
     );
     // Replace cache busting build date placeholder
     return html.replace(/__APP_VERSION__/g, `${pkg.version}+${buildNumber}`);
   },
 });
 
+// Readable, prefixed CSS module class names (e.g. px-Link-link) so deployments
+// can target components from theme/custom.css. Fails the build if two module
+// files share a name, since their class names would collide.
+const cssModuleFiles = new Map<string, string>();
+const generateScopedName = (local: string, filename: string) => {
+  const file = filename.split('?')[0];
+  const name = path.basename(file).replace(/\.module\.s?css$/, '');
+  const existing = cssModuleFiles.get(name);
+  if (existing && existing !== file) {
+    throw new Error(
+      `Duplicate CSS module file name "${name}": ${file} and ${existing}`,
+    );
+  }
+  cssModuleFiles.set(name, file);
+  return `px-${name}-${local}`;
+};
+
 export default defineConfig({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/pxweb2',
   base: './',
+  css: {
+    modules: { generateScopedName },
+  },
   server: {
     port: 4200,
     host: 'localhost',
