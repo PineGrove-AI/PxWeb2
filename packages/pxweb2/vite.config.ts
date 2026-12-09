@@ -8,10 +8,19 @@ import pkg from '../../package.json' with { type: 'json' };
 const buildNumber =
   process.env.BUILD_NUMBER ?? process.env.GITHUB_RUN_NUMBER ?? 'local';
 
+// In dev, Vite adds component styles as <style> tags at the end of <head>,
+// after custom.css. Move custom.css back to the end so its overrides win, as
+// they do in a build where component styles are bundled before it.
+const keepCustomCssLastInDev =
+  '<script>new MutationObserver(() => {' +
+  "const link = document.getElementById('px-custom-css');" +
+  'if (link?.nextElementSibling) document.head.appendChild(link);' +
+  '}).observe(document.head, { childList: true });</script>';
+
 // Custom plugin to handle theme CSS injection
 const themeInjectorPlugin = (): Plugin => ({
   name: 'theme-injector',
-  transformIndexHtml(html) {
+  transformIndexHtml(html, ctx) {
     // Remove the theme CSS link from the original HTML
     html = html.replace(
       '<link rel="stylesheet" href="./theme/variables.css?v=__APP_VERSION__" />',
@@ -22,7 +31,9 @@ const themeInjectorPlugin = (): Plugin => ({
     html = html.replace(
       '</head>',
       '<link rel="stylesheet" href="./theme/variables.css?v=__APP_VERSION__" />' +
-        '<link rel="stylesheet" href="./theme/custom.css?v=__APP_VERSION__" /></head>',
+        '<link rel="stylesheet" id="px-custom-css" href="./theme/custom.css?v=__APP_VERSION__" />' +
+        (ctx.server ? keepCustomCssLastInDev : '') +
+        '</head>',
     );
     // Replace cache busting build date placeholder
     return html.replace(/__APP_VERSION__/g, `${pkg.version}+${buildNumber}`);
