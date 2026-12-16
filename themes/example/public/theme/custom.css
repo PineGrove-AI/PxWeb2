@@ -1,0 +1,4 @@
+/* Example: styles added on top of the theme's tokens */
+body {
+  text-rendering: optimizeLegibility;
+}

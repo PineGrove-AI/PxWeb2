@@ -1,4 +1,36 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import StyleDictionary from 'style-dictionary';
+
+const repoRoot = path.resolve(import.meta.dirname, '../../..');
+
+// PXWEB2_THEME is either the name of a folder in /themes or a path to a theme
+// folder (relative to the repository root). See /themes/README.md.
+function resolveThemeDir(theme) {
+  if (!theme) {
+    return undefined;
+  }
+
+  const namedTheme = path.join(repoRoot, 'themes', theme);
+  const themeDir = fs.existsSync(namedTheme)
+    ? namedTheme
+    : path.resolve(repoRoot, theme);
+
+  if (!fs.existsSync(themeDir)) {
+    throw new Error(`Theme "${theme}" not found, looked for ${themeDir}`);
+  }
+
+  return themeDir;
+}
+
+const themeDir = resolveThemeDir(process.env.PXWEB2_THEME);
+
+// Later sources override earlier ones
+const themeSources = [
+  './style-dictionary/src/default_theme.json',
+  './style-dictionary/src/custom_theme.json',
+  themeDir && path.join(themeDir, 'tokens.json'),
+].filter((source) => source && fs.existsSync(source));
 
 async function buildDictionary(config) {
   console.log(`Building styles from: ${config.source.join(', ')}`);
@@ -12,10 +44,7 @@ async function buildDictionary(config) {
 
 const configs = [
   {
-    source: [
-      './style-dictionary/src/default_theme.json',
-      './style-dictionary/src/custom_theme.json',
-    ],
+    source: themeSources,
     platforms: {
       css_ui: {
         prefix: 'px-',

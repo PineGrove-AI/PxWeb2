@@ -5,5 +5,9 @@ Go to the root of the entire project and run
 
 ## Custom theme
 
-To use a custom theme you have to create a file called `custom_theme.json`. When building the results end up in /build/. The variables stored in `custom_theme.json` will be used instead of the variables in `default_theme.json` when building the variables to js and sass if both files are present.
- 
+Themes live in `/themes` at the root of the repository and are selected with
+the `PXWEB2_THEME` environment variable. A theme's `tokens.json` is merged over
+`default_theme.json`. See `/themes/README.md` for details.
+
+An untracked `src/custom_theme.json` is also merged over `default_theme.json`,
+before the selected theme.
