@@ -9,7 +9,7 @@
 
   // xsmall - medium
   @media (min-width: fixed.$breakpoints-xsmall-min-width) and (max-width: fixed.$breakpoints-medium-max-width) {
-    background: var(--px-color-surface-moderate);
+    background: var(--px-footer-background);
   }
 
   // xsmall
@@ -32,7 +32,7 @@
 
   &.variant--generic {
     padding: fixed.$spacing-11 0;
-    background-color: var(--px-color-surface-moderate);
+    background-color: var(--px-footer-background);
 
     // xsmall
     @media (min-width: fixed.$breakpoints-xsmall-min-width) and (max-width: fixed.$breakpoints-xsmall-max-width) {

@@ -143,4 +143,6 @@
   --px-color-icon-success: var(--px-color-success-600);
   --px-color-icon-warning: var(--px-color-warning-600);
   --px-color-icon-error: var(--px-color-danger-600);
+  --px-table-header-background: var(--px-color-surface-moderate);
+  --px-footer-background: var(--px-color-surface-moderate);
 }
